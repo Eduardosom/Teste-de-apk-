@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AudioForge | Gravador Profissional</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-deep: #0a0f1c;
+            --card-glass: rgba(30, 41, 59, 0.75);
+            --card-border: rgba(56, 189, 248, 0.2);
+            --primary-glow: #38bdf8;
+            --primary-sky: #0ea5e9;
+            --accent-lavender: #a78bfa;
+            --danger-coral: #f43f5e;
+            --success-emerald: #10b981;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --shadow-lg: 0 20px 35px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #111827, #030712);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            margin: 0;
+        }
+
+        /* container principal com efeito vidro */
+        .forge-container {
+            max-width: 520px;
+            width: 100%;
+            background: var(--card-glass);
+            backdrop-filter: blur(12px);
+            border-radius: 2.5rem;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-lg);
+            padding: 1.75rem 1.5rem 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 0.25rem;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-glow), var(--accent-lavender));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .badge {
+            background: rgba(56, 189, 248, 0.2);
+            padding: 0.25rem 0.7rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--primary-glow);
+            border: 0.5px solid rgba(56, 189, 248, 0.4);
+        }
+
+        /* status pulsante */
+        .rec-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 1rem 0 0.5rem;
+            font-weight: 500;
+            visibility: hidden;
+            background: rgba(0,0,0,0.3);
+            width: fit-content;
+            padding: 6px 14px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+        }
+
+        .rec-status.visible {
+            visibility: visible;
+        }
+
+        .dot-pulse {
+            width: 10px;
+            height: 10px;
+            background: var(--danger-coral);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
+            animation: pulse-red 1.2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.6);}
+            70% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0);}
+            100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);}
+        }
+
+        /* timer elegante */
+        .timer-wrap {
+            text-align: center;
+            margin: 1rem 0 0.8rem;
+        }
+        #timer {
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 3px;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* canvas visualizer */
+        .viz-area {
+            background: #0b1120;
+            border-radius: 1.2rem;
+            padding: 4px;
+            margin: 1rem 0 1.2rem;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), 0 0 0 1px rgba(56,189,248,0.2);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 90px;
+            border-radius: 1rem;
+            background: #050a14;
+        }
+
+        /* botões glow */
+        .controls-grid {
+            display: flex;
+            gap: 14px;
+            margin: 1.5rem 0 1.8rem;
+            justify-content: center;
+        }
+        button {
+            border: none;
+            font-family: inherit;
+            font-weight: 600;
+            padding: 12px 22px;
+            border-radius: 60px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+            transition: 0.2s ease;
+            backdrop-filter: blur(4px);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-light);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(105deg, var(--primary-sky), #2563eb);
+            color: white;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+            border: none;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);
+        }
+        .btn-outline {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--accent-lavender);
+        }
+        .btn-outline:hover {
+            background: rgba(167, 139, 250, 0.2);
+            transform: scale(0.98);
+        }
+        .btn-danger {
+            background: rgba(244, 63, 94, 0.2);
+            border: 1px solid var(--danger-coral);
+            color: #fda4af;
+        }
+        .btn-danger:hover {
+            background: rgba(244, 63, 94, 0.4);
+            color: white;
+        }
+        button:active {
+            transform: translateY(1px);
+        }
+        button:disabled {
+            opacity: 0.4;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        /* lista de gravações com cards modernos */
+        .recordings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin: 0.5rem 0 0.8rem;
+        }
+        .recordings-header h3 {
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+        #clearAllBtn {
+            background: transparent;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .audio-list {
+            max-height: 260px;
+            overflow-y: auto;
+            padding-right: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .audio-card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(4px);
+            border-radius: 1.2rem;
+            padding: 12px 15px;
+            transition: all 0.2s;
+            border-left: 3px solid var(--primary-glow);
+            animation: fadeSlide 0.25s ease-out;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateX(10px);}
+            to { opacity: 1; transform: translateX(0);}
+        }
+        .audio-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        .audio-meta span:first-child {
+            font-family: monospace;
+            background: #0f172a;
+            padding: 2px 8px;
+            border-radius: 40px;
+        }
+        .action-icons {
+            display: flex;
+            gap: 12px;
+        }
+        .action-icons a, .delete-recording {
+            color: var(--primary-glow);
+            text-decoration: none;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+            background: transparent;
+            border: none;
+            font-family: inherit;
+        }
+        .delete-recording {
+            color: #f87171;
+        }
+        .delete-recording:hover { color: #ff4d6d; text-decoration: underline; }
+        audio {
+            width: 100%;
+            border-radius: 50px;
+            height: 36px;
+            margin-top: 5px;
+        }
+        .empty-msg {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 1rem;
+            font-style: italic;
+        }
+
+        /* scroll personalizado */
+        .audio-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .audio-list::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-radius: 10px;
+        }
+        .audio-list::-webkit-scrollbar-thumb {
+            background: var(--primary-glow);
+            border-radius: 10px;
+        }
+        footer { font-size: 0.65rem; text-align: center; margin-top: 1.5rem; color: #475569; }
+        @media (max-width: 450px) {
+            .forge-container { padding: 1.2rem; }
+            #timer { font-size: 2.8rem; }
+            button { padding: 8px 16px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="forge-container">
+    <div class="header">
+        <h1>🎙️ AudioForge</h1>
+        <div class="badge">PRO STUDIO</div>
+    </div>
+
+    <div id="statusBadge" class="rec-status">
+        <div class="dot-pulse"></div>
+        <span id="statusText">GRAVANDO</span>
+    </div>
+
+    <div class="timer-wrap">
+        <div id="timer">00:00</div>
+    </div>
+
+    <div class="viz-area">
+        <canvas id="visualizerCanvas" width="500" height="90" style="width:100%; height:90px;"></canvas>
+    </div>
+
+    <div class="controls-grid">
+        <button id="btnRecord" class="btn-primary">🔴 Nova Gravação</button>
+        <button id="btnPause" class="btn-outline" style="display: none;">⏸️ Pausar</button>
+        <button id="btnStop" class="btn-danger" style="display: none;">⏹️ Finalizar</button>
+    </div>
+
+    <div class="recordings-header">
+        <h3>📀 GRAVAÇÕES RECENTES</h3>
+        <button id="clearAllBtn" class="btn-outline" style="padding: 4px 10px;">🗑️ Limpar tudo</button>
+    </div>
+    <div id="audioListContainer" class="audio-list">
+        <div class="empty-msg">Nenhuma gravação salva ainda ✨</div>
+    </div>
+    <footer>Microfone necessário • Áudio .webm de alta qualidade</footer>
+</div>
+
+<script>
+    // ---------- DOM elements ----------
+    const btnRecord = document.getElementById('btnRecord');
+    const btnPause = document.getElementById('btnPause');
+    const btnStop = document.getElementById('btnStop');
+    const timerDisplay = document.getElementById('timer');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusText = document.getElementById('statusText');
+    const audioListDiv = document.getElementById('audioListContainer');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const canvas = document.getElementById('visualizerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // ---------- Global variables ----------
+    let mediaRecorder = null;
+    let currentStream = null;           // stream do microfone ativa
+    let audioContext = null;
+    let analyserNode = null;
+    let animationFrameId = null;
+    let recordingChunks = [];
+    let timerInterval = null;
+    let currentSeconds = 0;
+    let isPaused = false;
+
+    // para garantir bom resize do canvas (alta resolução)
+    function resizeCanvas() {
+        const container = canvas.parentElement;
+        const rect = container.getBoundingClientRect();
+        const width = rect.width;
+        // altura fixa 90, mas mantemos resolução para nitidez
+        canvas.width = width;
+        canvas.height = 90;
+    }
+    window.addEventListener('resize', () => { if (canvas) resizeCanvas(); });
+
+    // atualizar timer UI
+    function updateTimerUI() {
+        const mins = Math.floor(currentSeconds / 60).toString().padStart(2, '0');
+        const secs = (currentSeconds % 60).toString().padStart(2, '0');
+        timerDisplay.innerText = `${mins}:${secs}`;
+    }
+
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (!isPaused && mediaRecorder && mediaRecorder.state === 'recording') {
+                currentSeconds++;
+                updateTimerUI();
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function resetTimerUI() {
+        currentSeconds = 0;
+        updateTimerUI();
+    }
+
+    // ---------- Visualizer com AudioContext (requer resume após user gesture) ----------
+    async function setupVisualizer(stream) {
+        // Fecha contexto anterior se existir
+        if (audioContext && audioContext.state !== 'closed') {
+            await audioContext.close();
+            cancelAnimation();
+        }
+        
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyserNode = audioContext.createAnalyser();
+        analyserNode.fftSize = 128;
+        const source = audioContext.createMediaStreamSource(stream);
+        source.connect(analyserNode);
+        
+        // necessário iniciar contexto dentro do clique do usuário (já estamos dentro de startRecording)
+        if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+        }
+        
+        const bufferLength = analyserNode.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        
+        function draw() {
+            if (!analyserNode || !ctx) return;
+            animationFrameId = requestAnimationFrame(draw);
+            analyserNode.getByteFrequencyData(dataArray);
+            
+            // fundo escuro arredondado
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#050a14';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const barWidth = (canvas.width / bufferLength) * 1.8;
+            let x = 0;
+            for (let i = 0; i < bufferLength; i++) {
+                const value = dataArray[i];
+                // altura percentual
+                const percent = value / 255;
+                const barHeight = Math.max(4, percent * canvas.height * 0.9);
+                const hue = 200 + (value / 5); // azul para ciano vibrante
+                ctx.fillStyle = `hsl(${hue}, 85%, 65%)`;
+                ctx.fillRect(x, canvas.height - barHeight, barWidth - 1.5, barHeight);
+                x += barWidth;
+            }
+        }
+        cancelAnimation();
+        draw();
+    }
+    
+    function cancelAnimation() {
+        if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+        }
+        // limpar canvas
+        if (ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#050a14';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+    }
+    
+    async function closeAudioContext() {
+        if (audioContext && audioContext.state !== 'closed') {
+            await audioContext.close();
+        }
+        audioContext = null;
+        analyserNode = null;
+        cancelAnimation();
+    }
+    
+    // ---------- Salvar gravação e exibir na lista ----------
+    function addRecordingToUI(blob, durationSeconds) {
+        const url = URL.createObjectURL(blob);
+        const now = new Date();
+        const formattedDate = now.toLocaleString('pt-BR', { hour: '2-digit', minute:'2-digit', second:'2-digit', day:'2-digit', month:'short' });
+        const durationFormatted = `${Math.floor(durationSeconds / 60).toString().padStart(2,'0')}:${(durationSeconds % 60).toString().padStart(2,'0')}`;
+        
+        const card = document.createElement('div');
+        card.className = 'audio-card';
+        card.innerHTML = `
+            <div class="audio-meta">
+                <span>🎧 ${formattedDate} • ${durationFormatted}</span>
+                <div class="action-icons">
+                    <a href="${url}" download="audio_${Date.now()}.webm" class="download-link">⬇️ BAIXAR</a>
+                    <button class="delete-recording" data-url="${url}" style="background:none; border:none;">🗑️</button>
+                </div>
+            </div>
+            <audio controls src="${url}" preload="metadata"></audio>
+        `;
+        
+        // evento para deletar essa gravação
+        const deleteBtn = card.querySelector('.delete-recording');
+        deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // revogar URL para evitar vazamento, depois remover card
+            const audioSrc = deleteBtn.getAttribute('data-url');
+            URL.revokeObjectURL(audioSrc);
+            card.remove();
+            if (audioListDiv.children.length === 0) {
+                audioListDiv.innerHTML = '<div class="empty-msg">Nenhuma gravação salva ainda ✨</div>';
+            }
+        });
+        
+        // remove placeholder se existir
+        if (audioListDiv.querySelector('.empty-msg')) {
+            audioListDiv.innerHTML = '';
+        }
+        audioListDiv.prepend(card);
+    }
+    
+    function saveRecordingFromChunks(chunks, durationSec) {
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        addRecordingToUI(blob, durationSec);
+        return blob;
+    }
+    
+    // ---------- Finalizar/Parar gravação ----------
+    async function stopRecording() {
+        if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+            // Para evitar salvamento duplicado, removemos event listener e salvamos manualmente quando parar
+            mediaRecorder.stop();
+        }
+        // Desligar tracks do microfone e stream
+        if (currentStream) {
+            currentStream.getTracks().forEach(track => track.stop());
+            currentStream = null;
+        }
+        await closeAudioContext();
+        // Resetar UI para estado inicial
+        resetUIAfterStop();
+    }
+    
+    function resetUIAfterStop() {
+        // parar timer e zerar display
+        stopTimer();
+        resetTimerUI();
+        // ajustar botões
+        btnRecord.style.display = 'flex';
+        btnPause.style.display = 'none';
+        btnStop.style.display = 'none';
+        statusBadge.classList.remove('visible');
+        statusText.innerText = 'GRAVANDO';
+        isPaused = false;
+        // resetar variáveis
+        if (mediaRecorder && mediaRecorder.stream) { /* nada */ }
+        mediaRecorder = null;
+        recordingChunks = [];
+        // limpar visualizer (já fechado no closeAudioContext)
+        cancelAnimation();
+        if (ctx) {
+            ctx.fillStyle = '#050a14';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+    }
+    
+    // handler quando o mediarecorder para (onstop) -> processa chunks salvos
+    function handleMediaStop() {
+        if (recordingChunks.length) {
+            const finalDuration = currentSeconds;
+            saveRecordingFromChunks(recordingChunks, finalDuration);
+            recordingChunks = [];
+        }
+        // se após parar, já limpamos; não precisa repetir
+    }
+    
+    // ---------- Iniciar gravação com permissão ----------
+    async function startNewRecording() {
+        // Previna múltiplas inicializações
+        if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+            return;
+        }
+        // Fechar qualquer contexto residual e stream anterior caso exista
+        if (currentStream) {
+            currentStream.getTracks().forEach(track => track.stop());
+            currentStream = null;
+        }
+        await closeAudioContext();
+        if (timerInterval) clearInterval(timerInterval);
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+            currentStream = stream;
+            
+            // Configurar mediaRecorder
+            mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+            recordingChunks = [];
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordingChunks.push(event.data);
+                }
+            };
+            mediaRecorder.onstop = () => {
+                handleMediaStop();
+            };
+            
+            // inicializa visualizador e contexto de áudio (já com o stream)
+            await setupVisualizer(stream);
+            
+            mediaRecorder.start(100); // coleta dados em pedaços pequenos para segurança
+            isPaused = false;
+            // reset timer
+            currentSeconds = 0;
+            updateTimerUI();
+            startTimer();
+            
+            // ajustar UI botões
+            btnRecord.style.display = 'none';
+            btnPause.style.display = 'flex';
+            btnStop.style.display = 'flex';
+            statusBadge.classList.add('visible');
+            statusText.innerText = 'GRAVANDO';
+            statusBadge.style.color = '';
+        } catch (err) {
+            console.error('Erro microfone:', err);
+            alert('❌ Permissão do microfone negada ou erro de hardware. Conceda acesso e tente novamente.');
+            resetUIAfterStop();
+            btnRecord.style.display = 'flex';
+            btnPause.style.display = 'none';
+            btnStop.style.display = 'none';
+        }
+    }
+    
+    // Pausar / retomar
+    function togglePause() {
+        if (!mediaRecorder) return;
+        if (mediaRecorder.state === 'recording') {
+            mediaRecorder.pause();
+            isPaused = true;
+            btnPause.innerHTML = '▶️ Retomar';
+            statusText.innerText = '⏸️ PAUSADO';
+            statusBadge.style.color = '#facc15';
+            stopTimer(); // para o timer
+        } else if (mediaRecorder.state === 'paused') {
+            mediaRecorder.resume();
+            isPaused = false;
+            btnPause.innerHTML = '⏸️ Pausar';
+            statusText.innerText = 'GRAVANDO';
+            statusBadge.style.color = '';
+            startTimer(); // reseta timer continua do currentSeconds
+        }
+    }
+    
+    // limpar todas as gravações da lista
+    function clearAllRecordings() {
+        const allCards = audioListDiv.querySelectorAll('.audio-card');
+        allCards.forEach(card => {
+            const downloadLink = card.querySelector('.download-link');
+            if (downloadLink && downloadLink.href) {
+                URL.revokeObjectURL(downloadLink.href);
+            }
+            // também revogar dentro do audio source (controles)
+            const audioEl = card.querySelector('audio');
+            if (audioEl && audioEl.src) {
+                URL.revokeObjectURL(audioEl.src);
+            }
+            card.remove();
+        });
+        audioListDiv.innerHTML = '<div class="empty-msg">Nenhuma gravação salva ainda ✨</div>';
+    }
+    
+    // ---------- Event Listeners ----------
+    btnRecord.addEventListener('click', startNewRecording);
+    btnPause.addEventListener('click', togglePause);
+    btnStop.addEventListener('click', async () => {
+        if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+            // para finalizar, paramos o mediaRecorder (chama onstop)
+            mediaRecorder.stop();
+        }
+        // para o stream, contexto e reset UI
+        if (currentStream) {
+            currentStream.getTracks().forEach(t => t.stop());
+            currentStream = null;
+        }
+        await closeAudioContext();
+        resetUIAfterStop();
+    });
+    
+    clearAllBtn.addEventListener('click', clearAllRecordings);
+    
+    // redimensionar canvas inicial e garantir
+    resizeCanvas();
+    // placeholder inicial
+    if (audioListDiv.children.length === 0) {
+        audioListDiv.innerHTML = '<div class="empty-msg">Nenhuma gravação salva ainda ✨</div>';
+    }
+    
+    // Prevenir vazamento de memória revogando URLs ao encerrar (navegador já gerencia mas boa prática)
+    window.addEventListener('beforeunload', () => {
+        if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+        if (audioContext) audioContext.close();
+        document.querySelectorAll('.audio-card audio, .download-link').forEach(el => {
+            if (el.src) URL.revokeObjectURL(el.src);
+        });
+    });
+</script>
+</body>
+</html>
